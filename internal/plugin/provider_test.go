@@ -172,6 +172,7 @@ func TestProviderStreamFramingAndResponseTranslation(t *testing.T) {
 func TestEntitlementDenialNeverCallsGateway(t *testing.T) {
 	for _, stream := range []bool{false, true} {
 		calls := 0
+		reads := 0
 		m := NewManager(func(method string, raw []byte) ([]byte, error) {
 			var result any = map[string]any{}
 			switch method {
@@ -188,7 +189,12 @@ func TestEntitlementDenialNeverCallsGateway(t *testing.T) {
 					result = pluginapi.HTTPResponse{StatusCode: 403, Body: []byte(`{"error":{"code":"upgrade_required"}}`)}
 				}
 			case "host.http.stream_read":
-				result = map[string]any{"payload": []byte(`{"error":{"code":"upgrade_required"}}`), "done": true}
+				reads++
+				if reads == 1 {
+					result = hostStreamReadResp{Payload: []byte(`{"error":`)}
+				} else {
+					result = hostStreamReadResp{Payload: []byte(`{"code":"upgrade_required"}}`), Done: true}
+				}
 			}
 			return json.Marshal(map[string]any{"ok": true, "result": result})
 		})
@@ -205,6 +211,33 @@ func TestEntitlementDenialNeverCallsGateway(t *testing.T) {
 		}
 		if code, ok := err.(interface{ StatusCode() int }); !ok || code.StatusCode() != http.StatusForbidden {
 			t.Fatal(err)
+		}
+	}
+}
+
+func TestProviderDenialCodes(t *testing.T) {
+	const denied = `{"code":"FORBIDDEN","type":"permission_error","message":"MODEL_NOT_IN_PLAN: example"}`
+	for _, tc := range []struct {
+		status     int
+		body, code string
+	}{
+		{403, denied, "model_not_in_plan"},
+		{403, `{"error":` + denied + `}`, "model_not_in_plan"},
+		{401, denied, ""},
+		{403, strings.Replace(denied, "permission_error", "other", 1), ""},
+		{403, strings.Replace(denied, "FORBIDDEN", "other", 1), ""},
+		{403, strings.Replace(denied, "MODEL_NOT_IN_PLAN:", "other", 1), ""},
+		{403, `{"message":"previous upgrade_required"}`, ""},
+		{403, `{"code":"upgrade_required"}`, "upgrade_required"},
+		{403, "upgrade_required", "upgrade_required"},
+		{429, `{"error":{"code":"upgrade_required"}}`, ""},
+	} {
+		failure := providerError(tc.status, []byte(tc.body))
+		if failure.code != tc.code || failure.StatusCode() != tc.status {
+			t.Errorf("status %d body %s: got %+v", tc.status, tc.body, failure)
+		}
+		if tc.code == "model_not_in_plan" && (classify(failure) != tc.code || !strings.Contains(failure.Error(), "Select a model")) {
+			t.Fatal(failure)
 		}
 	}
 }

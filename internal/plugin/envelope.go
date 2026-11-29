@@ -87,6 +87,10 @@ func errorFrom(err error) []byte {
 
 // classify maps an error to a stable envelope code for the host's logs.
 func classify(err error) string {
+	var upstream *upstreamError
+	if errors.As(err, &upstream) && upstream.code == "model_not_in_plan" {
+		return upstream.code
+	}
 	var sc statusCoder
 	if errors.As(err, &sc) && sc != nil {
 		switch status := sc.StatusCode(); status {

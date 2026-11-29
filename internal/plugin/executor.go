@@ -72,6 +72,7 @@ func authKeyFromStorage(raw []byte) string {
 // classification (and the next credential) can engage.
 type upstreamError struct {
 	status int
+	code   string
 	msg    string
 	body   []byte
 }
@@ -129,8 +130,9 @@ func (m *Manager) execute(ctx context.Context, cfg config, req executorRequest, 
 			fixed, _ := mapReasoningBody(resp.Body)
 			return pluginapi.ExecutorResponse{Payload: fixed, Headers: resp.Headers}, nil
 		}
-		last = providerError(resp.StatusCode, resp.Body)
-		if isUpgradeRequired(resp.StatusCode, resp.Body) || !isRetryableStatus(resp.StatusCode) {
+		failure := providerError(resp.StatusCode, resp.Body)
+		last = failure
+		if failure.code == "upgrade_required" || !isRetryableStatus(resp.StatusCode) {
 			return pluginapi.ExecutorResponse{}, last
 		}
 	}
@@ -158,19 +160,45 @@ func (m *Manager) executeStream(ctx context.Context, cfg config, req executorReq
 		}
 		body := drainStreamError(m.bridge, resp.StreamID)
 		_ = m.bridge.streamClose(resp.StreamID)
-		last = providerError(resp.StatusCode, body)
-		if isUpgradeRequired(resp.StatusCode, body) || !isRetryableStatus(resp.StatusCode) {
+		failure := providerError(resp.StatusCode, body)
+		last = failure
+		if failure.code == "upgrade_required" || !isRetryableStatus(resp.StatusCode) {
 			return resp.StatusCode, resp.Headers, "", false, last
 		}
 	}
 	return 0, nil, "", false, last
 }
 
-func providerError(status int, body []byte) error {
-	if isUpgradeRequired(status, body) {
-		return &upstreamError{status: status, msg: "commandcode: Provider API access is required (403 upgrade_required); use a plan with documented API access"}
+func providerError(status int, body []byte) *upstreamError {
+	failure := &upstreamError{status: status, body: body}
+	if status != http.StatusForbidden {
+		return failure
 	}
-	return &upstreamError{status: status, body: body}
+	type detail struct {
+		Code    string
+		Type    string
+		Message string
+	}
+	var payload struct {
+		detail
+		Error *detail
+	}
+	if err := json.Unmarshal(body, &payload); err != nil && strings.TrimSpace(string(body)) != "upgrade_required" {
+		return failure
+	}
+	cause := payload.detail
+	if payload.Error != nil {
+		cause = *payload.Error
+	}
+	switch {
+	case cause.Code == "upgrade_required" || strings.TrimSpace(string(body)) == "upgrade_required":
+		failure.code = "upgrade_required"
+		failure.msg = "commandcode: Provider API access is required (403 upgrade_required); use a plan with documented API access"
+	case cause.Code == "FORBIDDEN" && cause.Type == "permission_error" && strings.HasPrefix(cause.Message, "MODEL_NOT_IN_PLAN:"):
+		failure.code = "model_not_in_plan"
+		failure.msg = "commandcode: the current plan does not include this model (403 MODEL_NOT_IN_PLAN). Select a model included in your plan or check your model access in Command Code."
+	}
+	return failure
 }
 
 // logFailover records why a key was skipped. Fields never carry the key.
@@ -240,15 +268,19 @@ func upstreamHeaders(key string, stream bool) http.Header {
 	return h
 }
 
-// drainStreamError reads at most one chunk of a failed stream's body for the
-// error message. The caller closes the stream.
+// drainStreamError collects a bounded diagnostic even when the host splits the JSON.
 func drainStreamError(bridge *hostBridge, streamID string) []byte {
 	if bridge == nil || streamID == "" {
 		return nil
 	}
-	chunk, err := bridge.streamRead(streamID)
-	if err != nil {
-		return nil
+	const limit = 64 << 10
+	var body []byte
+	for len(body) < limit {
+		chunk, err := bridge.streamRead(streamID)
+		body = append(body, chunk.Payload[:min(len(chunk.Payload), limit-len(body))]...)
+		if err != nil || chunk.Done || len(chunk.Payload) == 0 {
+			break
+		}
 	}
-	return chunk.Payload
+	return body
 }

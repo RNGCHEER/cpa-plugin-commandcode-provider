@@ -6,26 +6,6 @@ import (
 	"testing"
 )
 
-func TestIsUpgradeRequired(t *testing.T) {
-	cases := []struct {
-		name   string
-		status int
-		body   string
-		want   bool
-	}{
-		{"nested", 403, `{"error":{"code":"upgrade_required","message":"Your Go plan doesn't include API access."}}`, true},
-		{"bare", 403, `{"code":"upgrade_required"}`, true},
-		{"substring", 403, `upgrade_required`, true},
-		{"other 403", 403, `{"error":{"code":"forbidden"}}`, false},
-		{"other status", 429, `{"error":{"code":"upgrade_required"}}`, false},
-	}
-	for _, tc := range cases {
-		if got := isUpgradeRequired(tc.status, []byte(tc.body)); got != tc.want {
-			t.Errorf("%s: isUpgradeRequired(%d, %s) = %v, want %v", tc.name, tc.status, tc.body, got, tc.want)
-		}
-	}
-}
-
 func TestBuildGenerateBody(t *testing.T) {
 	chat := []byte(`{
 		"model":"deepseek/deepseek-v4-flash",

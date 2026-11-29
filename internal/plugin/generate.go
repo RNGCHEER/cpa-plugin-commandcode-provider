@@ -16,7 +16,6 @@ package plugin
 //     protocol: config/params envelope and CLI stream events)
 
 import (
-	"bytes"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
@@ -164,30 +163,6 @@ func generateURL(cfg config) (string, error) {
 		return "", err
 	}
 	return root + "/alpha/generate", nil
-}
-
-// isUpgradeRequired reports the Provider API's "this plan has no API access"
-// rejection, which is the only signal that the CLI gateway exists for this
-// account.
-func isUpgradeRequired(status int, body []byte) bool {
-	if status != http.StatusForbidden {
-		return false
-	}
-	var nested struct {
-		Error struct {
-			Code string `json:"code"`
-		} `json:"error"`
-	}
-	if err := json.Unmarshal(body, &nested); err == nil && nested.Error.Code == "upgrade_required" {
-		return true
-	}
-	var bare struct {
-		Code string `json:"code"`
-	}
-	if err := json.Unmarshal(body, &bare); err == nil && bare.Code == "upgrade_required" {
-		return true
-	}
-	return bytes.Contains(body, []byte("upgrade_required"))
 }
 
 // generateHeaders builds the per-key CLI gateway headers. The version header

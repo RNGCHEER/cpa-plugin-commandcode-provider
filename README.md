@@ -2,7 +2,7 @@
 
 [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) 的原生动态插件，提供 **CommandCode** 模型通道，并自带一个「**密钥与套餐**」管理页面。
 
-- 对齐上游 [pi-commandcode-provider v0.8.7](https://github.com/patlux/pi-commandcode-provider/releases/tag/v0.8.7)，能力快照来自 command-code@1.91.1。
+- 对齐上游 [pi-commandcode-provider v0.8.8](https://github.com/patlux/pi-commandcode-provider/releases/tag/v0.8.8)，能力快照来自 command-code@1.93.5。
 - **v0.3.0 迁移**：推理仅走 Provider API；403 upgrade_required 直接返回，不再回退 /alpha/generate。已有密钥、认证文件和套餐筛选配置继续使用。
 - Claude 模型走 Messages，目录支持 Responses 的其他模型优先走 Responses，其余走 Chat Completions。使用 CPA SDK 翻译请求与响应，保留图片和工具调用。
 - Go 筛选参考[官方 Go 套餐页面](https://commandcode.ai/docs/plans/go)的 62 个模型（2026-11-23），仅补全实时目录中缺失的套餐信息，不增加已退役模型。套餐内可用模型不代表账号拥有 Provider API 权限。
@@ -143,8 +143,11 @@ http(s)://<你的 CPA 地址>/v0/resource/plugins/commandcode-provider/quota
 **请求 503 `auth_not_found: no auth available (providers=commandcode …)`**
 没有 commandcode 的认证记录。用页面「导入密钥并保存设置」，或在 `auths/` 放 `{"type":"commandcode","api_key":"user_..."}`。
 
+**请求 403 `MODEL_NOT_IN_PLAN`**
+当前密钥的套餐未包含所选模型。请切换到套餐内的模型，或在 Command Code 核对该账号的模型权限。公共模型目录列出的模型可能超出账号权限。
+
 **请求 503 `model_price_error: Model … has no configured price`**
-装了 `cpa-key-billing` 之类的计费插件，且该模型没配价。计费插件按**客户端可见模型名（带 `commandcode/` 前缀）**查自定义价，查不到就拒。要么在计费面板补价，要么关掉计费插件。
+装了 `cpa-key-billing` 之类的计费插件，且该模型没配价。计费插件按**客户端可见模型名（带 `commandcode/` 前缀）**查自定义价，查不到就拒。可在计费面板补价，或关闭计费插件。以上游 v0.8.8 的展示价为例，Inkling 2 Mini 每百万 token 的输入、输出、缓存读取分别为 0.075、0.30、0.015 美元，缓存写入价格未公布。
 
 **`/v1/messages`（Claude 客户端）异常**
 v0.3.0 使用 CPA SDK 翻译请求、非流式响应和流式事件，支持 Claude、Responses 和 Chat Completions 客户端。
@@ -160,7 +163,7 @@ v0.3.0 使用 CPA SDK 翻译请求、非流式响应和流式事件，支持 Cla
 
 ```bash
 CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
-  -ldflags "-s -w -X github.com/RNGCHEER/cpa-plugin-commandcode-provider/internal/plugin.PluginVersion=0.3.0" \
+  -ldflags "-s -w -X github.com/RNGCHEER/cpa-plugin-commandcode-provider/internal/plugin.PluginVersion=0.3.1" \
   -o commandcode-provider.so .
 ```
 

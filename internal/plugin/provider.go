@@ -15,8 +15,8 @@ import (
 	"github.com/tidwall/sjson"
 )
 
-// Generated capability snapshot from patlux/pi-commandcode-provider v0.8.7,
-// command-code@1.91.1. IDs and endpoint availability still come from the live API.
+// Generated capability snapshot from patlux/pi-commandcode-provider v0.8.8,
+// command-code@1.93.5. IDs and endpoint availability still come from the live API.
 //
 //go:embed capabilities.json
 var capabilitiesJSON []byte

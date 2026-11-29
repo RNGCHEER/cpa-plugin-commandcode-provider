@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 — 2026-11-29
+
+- Sync model capabilities with patlux/pi-commandcode-provider v0.8.8 (7d71cc788b3feb2242786b9ae48adf96ea9719f8, command-code@1.93.5). Add image input and reasoning efforts for Gemini 4 Neon and Inkling 2 Mini, and drop stale overrides for Inkling 2 Small free.
+- Explain model-specific Provider API plan refusals in both streaming and non-streaming responses. Public catalog entries do not guarantee access for a specific account.
+
 ## 0.3.0 — 2026-11-23
 
 - Align inference with pi-commandcode-provider v0.8.7 (upstream commit 7a061352df4172b7bcb72405b518a473bfb8dca7). Requires Provider API entitlement; 403 upgrade_required no longer invokes the private CLI gateway.
