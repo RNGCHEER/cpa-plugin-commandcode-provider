@@ -2,10 +2,10 @@
 
 [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) 的原生动态插件，提供 **CommandCode** 模型通道，并自带一个「**密钥与套餐**」管理页面。
 
-- 对齐上游 [pi-commandcode-provider v0.8.8](https://github.com/patlux/pi-commandcode-provider/releases/tag/v0.8.8)，能力快照来自 command-code@1.93.5。
+- 同步 [Pi v0.8.9](https://github.com/patlux/pi-commandcode-provider/releases/tag/v0.8.9) 与 [DSH v0.19.11](https://github.com/Mars-Sea/dsh-commandcode-provider/releases/tag/v0.19.11) 的模型能力；同名免费版加上 (Free)，不改变模型 ID。
 - **v0.3.0 迁移**：推理仅走 Provider API；403 upgrade_required 直接返回，不再回退 /alpha/generate。已有密钥、认证文件和套餐筛选配置继续使用。
 - Claude 模型走 Messages，目录支持 Responses 的其他模型优先走 Responses，其余走 Chat Completions。使用 CPA SDK 翻译请求与响应，保留图片和工具调用。
-- Go 筛选参考[官方 Go 套餐页面](https://commandcode.ai/docs/plans/go)的 62 个模型（2026-11-23），仅补全实时目录中缺失的套餐信息，不增加已退役模型。套餐内可用模型不代表账号拥有 Provider API 权限。
+- Go 筛选参考 DSH 的 2026-12-09 目录快照，仅补全实时目录中缺失的套餐信息，不增加已退役模型。套餐内可用模型不代表账号拥有 Provider API 权限。
 - 支持 enable-zdr 与 CMD_ZDR=1 / COMMANDCODE_ZDR=1，默认关闭；环境变量开启优先。
 - GLM-5.3 / Mistral Large 4 Responses 请求修复；GLM-5.3 明文推理修复只对该模型生效。
 
@@ -20,7 +20,7 @@
 | **密钥管理页面** | 粘贴密钥 → 校验 → **写成宿主认证文件（auths/）**，CPA 才会真正调度 |
 | **套餐挡位** | 从 `/alpha/billing/subscriptions` 读出套餐（Go / GOAT / Pro / Provider / Max），也可手动指定 |
 | **按挡位发布模型** | 依据目录的 `minimumPlan` 决定客户端可见模型，写 `plan-filter`；也可勾成白名单 `visible-models` |
-| 额度卡片 | 每个凭证显示套餐、剩余 credits、5 小时窗口、每周窗口，点击刷新 |
+| 额度卡片 | 每个凭证显示套餐、剩余 credits、5 小时窗口、每周窗口；刷新时也查询从 CPA 宿主本地零点起的花费、Token 和请求数（上游确认统计起点才显示） |
 | 流式 / 工具调用 | OpenAI chat-completions、Responses 与 Claude 路由的请求都会按模型路由到对应的 Provider API 协议 |
 
 ---
@@ -163,7 +163,7 @@ v0.3.0 使用 CPA SDK 翻译请求、非流式响应和流式事件，支持 Cla
 
 ```bash
 CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
-  -ldflags "-s -w -X github.com/RNGCHEER/cpa-plugin-commandcode-provider/internal/plugin.PluginVersion=0.3.1" \
+  -ldflags "-s -w -X github.com/RNGCHEER/cpa-plugin-commandcode-provider/internal/plugin.PluginVersion=0.3.2" \
   -o commandcode-provider.so .
 ```
 

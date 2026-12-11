@@ -331,11 +331,21 @@ function renderCard(card) {
   var windows = usage ? (windowHtml('月度额度', usage.month) + windowHtml('5 小时窗口', usage.five_hour) + windowHtml('每周窗口', usage.weekly)) : '';
   var plan = (usage && usage.plan) ? '<span class="badge">' + esc(usage.plan) + (usage.plan_credits ? ' · $' + fmt(usage.plan_credits) + '/月' : '') + '</span>' : '';
   var credits = usage ? '<p class="muted">剩余 ' + fmt(usage.credits_left) + ' credits（购买 ' + fmt(usage.purchased_credits) + '） · 刷新于 ' + esc(when(usage.refreshed_at)) + '</p>' : '';
+  var today = usage && usage.today;
+  var totals = [];
+  if (today) {
+    if (typeof today.totalCost === 'number') totals.push('$' + today.totalCost.toFixed(4));
+    if (typeof today.totalCredits === 'number') totals.push(fmt(today.totalCredits) + ' credits');
+    if (typeof today.totalTokensIn === 'number') totals.push('输入 ' + fmt(today.totalTokensIn) + ' Token');
+    if (typeof today.totalTokensOut === 'number') totals.push('输出 ' + fmt(today.totalTokensOut) + ' Token');
+    if (typeof today.totalCount === 'number') totals.push(fmt(today.totalCount) + ' 次请求');
+  }
+  var daily = totals.length ? '<p class="muted">今日（服务端时区）：' + esc(totals.join(' · ')) + '</p>' : '';
   var err = card.error ? '<p class="err">' + esc(card.error) + '</p>' : '';
   return '<div class="card" data-idx="' + esc(id) + '">'
     + '<h3><span>' + esc(card.label || card.name || id.slice(0, 12)) + '</span><span>' + plan + '</span></h3>'
     + '<p class="email">' + esc(card.email || card.name || '') + '</p>'
-    + err + credits + windows
+    + err + credits + daily + windows
     + '<button data-refresh="' + esc(id) + '">刷新额度</button></div>';
 }
 

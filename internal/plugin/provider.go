@@ -15,14 +15,15 @@ import (
 	"github.com/tidwall/sjson"
 )
 
-// Generated capability snapshot from patlux/pi-commandcode-provider v0.8.8,
-// command-code@1.93.5. IDs and endpoint availability still come from the live API.
+// Capability snapshot from Pat Woz (Pi v0.8.9, command-code@1.94.0) and
+// Mars-Sea (DSH v0.19.11, command-code@1.96.1). Overlapping output limits
+// use the Pi Provider API values. IDs and routes still come from the live API.
 //
 //go:embed capabilities.json
 var capabilitiesJSON []byte
 
-// Official Go plan model IDs, retrieved 2026-11-23:
-// https://commandcode.ai/docs/plans/go . Only enrich live catalog rows;
+// Go model IDs from the DSH v0.19.11 catalog snapshot (2026-12-09).
+// Only enrich live catalog rows;
 // never advertise a model that the API no longer lists.
 //
 //go:embed go-models.json

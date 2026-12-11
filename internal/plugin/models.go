@@ -87,13 +87,14 @@ func (m *Manager) handleModels(_ []byte) ([]byte, error) {
 		rows = fetched
 	}
 	visible := cfg.visible(rows)
+	names := catalogDisplayNames(rows)
 	models := make([]pluginapi.ModelInfo, 0, len(visible))
 	for _, row := range visible {
 		info := pluginapi.ModelInfo{
 			ID:                         cfg.clientModelID(row.ID),
 			Object:                     "model",
 			OwnedBy:                    ProviderID,
-			DisplayName:                displayName(row),
+			DisplayName:                names[row.ID],
 			ContextLength:              row.ContextLength,
 			SupportedGenerationMethods: []string{"chat", "completions", "generate"},
 			UserDefined:                false,
@@ -124,6 +125,21 @@ func displayName(row catalogModel) string {
 		return name
 	}
 	return row.ID
+}
+
+// Compare the full catalog so hiding a paid twin does not rename the free row.
+func catalogDisplayNames(rows []catalogModel) map[string]string {
+	names := make(map[string]string, len(rows))
+	for _, row := range rows {
+		names[row.ID] = displayName(row)
+	}
+	for _, row := range rows {
+		paidID, free := strings.CutSuffix(row.ID, ":free")
+		if free && names[paidID] == displayName(row) {
+			names[row.ID] += " (Free)"
+		}
+	}
+	return names
 }
 
 // supportsImage reports whether the catalog row advertises image input.
@@ -219,7 +235,7 @@ func (m *Manager) quotaUsage(ctx context.Context, target string) (pluginapi.Mana
 	}
 	// Resolve the target: a config key digest first, then an auth record.
 	if key := quotaKeyByHash(cfg, target); key != "" {
-		usage, label, email, errUsage := fetchQuota(ctx, client, cfg, key)
+		usage, label, email, errUsage := fetchQuota(ctx, client, cfg, key, true)
 		if errUsage != nil {
 			return managementJSON(http.StatusOK, map[string]any{"key_id": target, "label": "CommandCode credential " + target[:12], "error": errUsage.Error()}), nil
 		}
@@ -234,7 +250,7 @@ func (m *Manager) quotaUsage(ctx context.Context, target string) (pluginapi.Mana
 	if err != nil || key == "" {
 		return managementJSON(http.StatusOK, map[string]any{"auth_index": target, "error": "credential key unavailable"}), nil
 	}
-	usage, label, email, errUsage := fetchQuota(ctx, client, cfg, key)
+	usage, label, email, errUsage := fetchQuota(ctx, client, cfg, key, true)
 	if errUsage != nil {
 		return managementJSON(http.StatusOK, map[string]any{"auth_index": target, "label": entry.Label, "error": errUsage.Error()}), nil
 	}
@@ -342,6 +358,7 @@ type quotaUsagePayload struct {
 	FiveHour         quotaWindow  `json:"five_hour"`
 	Weekly           quotaWindow  `json:"weekly"`
 	RefreshedAt      string       `json:"refreshed_at"`
+	Today            *dailyUsage  `json:"today,omitempty"`
 }
 
 // ---- account API shapes (probed live against api.commandcode.ai) -----------
@@ -381,6 +398,7 @@ type accountWhoami struct {
 		Email string `json:"email"`
 	} `json:"user"`
 	Org *struct {
+		ID    string `json:"id"`
 		Login string `json:"login"`
 	} `json:"org"`
 }
@@ -400,7 +418,7 @@ func accountAPIBase(baseURL string) (string, error) {
 // fetchQuota reads one key's plan, credits and windows from the account API.
 // Plan identity comes from /alpha/billing/subscriptions, credits and windows
 // from /alpha/billing/credits, and the mailbox from /alpha/whoami.
-func fetchQuota(ctx context.Context, client HostHTTPDoer, cfg config, key string) (quotaUsagePayload, string, string, error) {
+func fetchQuota(ctx context.Context, client HostHTTPDoer, cfg config, key string, includeToday bool) (quotaUsagePayload, string, string, error) {
 	if client == nil {
 		return quotaUsagePayload{}, "", "", fmt.Errorf("host HTTP client unavailable")
 	}
@@ -445,7 +463,7 @@ func fetchQuota(ctx context.Context, client HostHTTPDoer, cfg config, key string
 		Weekly:           windowFromAccount(credits.WindowLimits.Weekly, credits.WindowLimits.Limited),
 		RefreshedAt:      time.Now().UTC().Format(time.RFC3339),
 	}
-	label, email := "", ""
+	label, email, orgID := "", "", ""
 	if raw, errSub := get("/alpha/billing/subscriptions"); errSub == nil {
 		var sub accountSubscription
 		if json.Unmarshal(raw, &sub) == nil && sub.Success {
@@ -464,10 +482,16 @@ func fetchQuota(ctx context.Context, client HostHTTPDoer, cfg config, key string
 		if json.Unmarshal(raw, &who) == nil {
 			email = strings.TrimSpace(who.User.Email)
 			label = email
-			if who.Org != nil && strings.TrimSpace(who.Org.Login) != "" {
-				label = strings.TrimSpace(who.Org.Login) + " (" + email + ")"
+			if who.Org != nil {
+				orgID = strings.TrimSpace(who.Org.ID)
+				if login := strings.TrimSpace(who.Org.Login); login != "" {
+					label = login + " (" + email + ")"
+				}
 			}
 		}
+	}
+	if includeToday {
+		usage.Today = fetchDailyUsage(ctx, client, cfg, base, key, orgID, time.Now())
 	}
 	return usage, label, email, nil
 }
@@ -543,7 +567,7 @@ func (m *Manager) inspectKey(ctx context.Context, apiKey string) (pluginapi.Mana
 		return managementJSON(http.StatusOK, map[string]any{"ok": false, "error": "api_key is required"}), nil
 	}
 	cfg, client := m.snapshot()
-	usage, label, email, errUsage := fetchQuota(ctx, client, cfg, apiKey)
+	usage, label, email, errUsage := fetchQuota(ctx, client, cfg, apiKey, false)
 	if errUsage != nil {
 		return managementJSON(http.StatusOK, map[string]any{
 			"ok":     false,
@@ -592,11 +616,12 @@ func (m *Manager) catalogView(ctx context.Context) (pluginapi.ManagementResponse
 			rows = fetched
 		}
 	}
+	names := catalogDisplayNames(rows)
 	models := make([]map[string]any, 0, len(rows))
 	for _, row := range rows {
 		models = append(models, map[string]any{
 			"id":           row.ID,
-			"label":        displayName(row),
+			"label":        names[row.ID],
 			"group":        row.Display.Group,
 			"description":  row.Display.Description,
 			"minimum_plan": row.MinimumPlan,
@@ -657,7 +682,7 @@ func (m *Manager) importKey(ctx context.Context, apiKey, label string) (pluginap
 		return managementJSON(http.StatusOK, map[string]any{"ok": false, "error": "api_key is required"}), nil
 	}
 	cfg, client := m.snapshot()
-	usage, accountLabel, email, errUsage := fetchQuota(ctx, client, cfg, apiKey)
+	usage, accountLabel, email, errUsage := fetchQuota(ctx, client, cfg, apiKey, false)
 	if errUsage != nil {
 		return managementJSON(http.StatusOK, map[string]any{
 			"ok":     false,

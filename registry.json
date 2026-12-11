@@ -6,7 +6,7 @@
       "name": "CommandCode Provider",
       "description": "Native CommandCode Provider API plugin with Messages, Responses and Chat Completions routing, current model capabilities, Go plan model filtering, ZDR opt-in, key management and quota display. Requires documented Provider API access; no private CLI gateway fallback.",
       "author": "RNGCHEER",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "repository": "https://github.com/RNGCHEER/cpa-plugin-commandcode-provider",
       "homepage": "https://github.com/RNGCHEER/cpa-plugin-commandcode-provider",
       "license": "MIT",

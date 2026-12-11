@@ -280,10 +280,6 @@
       "text",
       "image"
     ],
-    "stepfun/Step-5-Preview": [
-      "text",
-      "image"
-    ],
     "tencent/hy4": [
       "text",
       "image"
@@ -333,6 +329,46 @@
       "image"
     ],
     "z-ai/glm-5.3-flashx": [
+      "text",
+      "image"
+    ],
+    "meta/muse-ember-1.1": [
+      "text",
+      "image"
+    ],
+    "meta/muse-ember-1.1:free": [
+      "text",
+      "image"
+    ],
+    "minimax/minimax-m4": [
+      "text",
+      "image"
+    ],
+    "stealth/crux-alpha:free": [
+      "text",
+      "image"
+    ],
+    "stealth/tinsel-alpha:free": [
+      "text",
+      "image"
+    ],
+    "stepfun/Step-5": [
+      "text",
+      "image"
+    ],
+    "subquadratic/subq-savant-1.4": [
+      "text",
+      "image"
+    ],
+    "subquadratic/subq-savant-1.4:free": [
+      "text",
+      "image"
+    ],
+    "thinkingmachines/inkling-2-small": [
+      "text",
+      "image"
+    ],
+    "zai-org/GLM-5.4": [
       "text",
       "image"
     ]
@@ -417,7 +453,6 @@
     "stealth/glyph-cluster:free": true,
     "stepfun/Step-3.5-Flash": true,
     "stepfun/Step-3.7-Flash": true,
-    "stepfun/Step-5-Preview": true,
     "tencent/hy3-paid": true,
     "tencent/hy4": true,
     "tencent/hy4-flash": true,
@@ -431,7 +466,11 @@
     "z-ai/glm-5.3-flash": true,
     "z-ai/glm-5.3-flashx": true,
     "zai-org/GLM-5.2": true,
-    "zai-org/GLM-5.3": true
+    "zai-org/GLM-5.3": true,
+    "amazon/ergo-1.0": true,
+    "recursive/flint-v1.1:free": true,
+    "stepfun/Step-5": true,
+    "zai-org/GLM-5.4": true
   },
   "MODEL_EFFORTS": {
     "claude-fable-5": [
@@ -825,11 +864,6 @@
       "high",
       "xhigh"
     ],
-    "stepfun/Step-5-Preview": [
-      "low",
-      "medium",
-      "high"
-    ],
     "tencent/hy4": [
       "low",
       "medium",
@@ -886,6 +920,85 @@
       "low",
       "high",
       "max"
+    ],
+    "amazon/ergo-1.0": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "meta/muse-ember-1.1": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "meta/muse-ember-1.1:free": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "minimax/minimax-m4": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "reflection/beam-contributor:free": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "stealth/crux-alpha:free": [
+      "off",
+      "high"
+    ],
+    "stepfun/Step-5": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "subquadratic/subq-savant-1.4": [
+      "low",
+      "high",
+      "max"
+    ],
+    "subquadratic/subq-savant-1.4:free": [
+      "low",
+      "high",
+      "max"
+    ],
+    "thinkingmachines/inkling-2-small": [
+      "low",
+      "medium",
+      "high",
+      "max"
+    ],
+    "xiaomi/mimo-v2.6-flash": [
+      "off",
+      "high"
+    ],
+    "xiaomi/mimo-v2.6-pro": [
+      "off",
+      "high"
+    ],
+    "xiaomi/mimo-v2.6-pro-ultraspeed": [
+      "off",
+      "high"
+    ],
+    "zai-org/GLM-5.4": [
+      "low",
+      "high",
+      "max"
     ]
   },
   "MODEL_MAX_OUTPUT_TOKENS": {
@@ -897,6 +1010,13 @@
     "Qwen/Qwen3.8-Omni-Flash": 131072,
     "stealth/glyph-cluster:free": 256000,
     "z-ai/glm-5.3-flash": 131072,
-    "z-ai/glm-5.3-flashx": 131072
+    "z-ai/glm-5.3-flashx": 131072,
+    "amazon/ergo-1.0": 131072,
+    "meta/muse-ember-1.1": 524288,
+    "meta/muse-ember-1.1:free": 524288,
+    "recursive/flint-v1.1:free": 235929,
+    "subquadratic/subq-savant-1.4": 4194304,
+    "thinkingmachines/inkling-2-small": 262144,
+    "zai-org/GLM-5.4": 128000
   }
 }

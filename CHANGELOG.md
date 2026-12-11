@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 — 2026-12-11
+
+- Sync Pi v0.8.9 and DSH v0.19.11 catalog capabilities, including GLM-5.4, Ergo 1.0, Step 5 and MiMo V2.6. Update the Go fallback from the December 9 catalog; live rows, plans and endpoint declarations remain authoritative.
+- Distinguish same-name free variants in both CPA model registration and the quota-page model list without changing IDs.
+- Show confirmed daily spend, tokens and requests on credential refresh via the official usage summary. Optional usage failures do not prevent the existing quota display or key import.
+
 ## 0.3.1 — 2026-11-29
 
 - Sync model capabilities with patlux/pi-commandcode-provider v0.8.8 (7d71cc788b3feb2242786b9ae48adf96ea9719f8, command-code@1.93.5). Add image input and reasoning efforts for Gemini 4 Neon and Inkling 2 Mini, and drop stale overrides for Inkling 2 Small free.

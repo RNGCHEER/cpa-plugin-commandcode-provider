@@ -106,7 +106,7 @@ func TestZDRAndCapabilities(t *testing.T) {
 }
 
 func TestGoSnapshotEnrichesOnlyLiveRows(t *testing.T) {
-	if len(goModels) != 62 {
+	if len(goModels) != 71 {
 		t.Fatal(len(goModels))
 	}
 	row := catalogModel{ID: "zai-org/GLM-5.3"}
@@ -118,6 +118,36 @@ func TestGoSnapshotEnrichesOnlyLiveRows(t *testing.T) {
 	enrichCapabilities(&row)
 	if row.MinimumPlan != "individual-provider" {
 		t.Fatal("live plan overwritten")
+	}
+}
+
+func TestUpdatedCatalogCapabilities(t *testing.T) {
+	glm := catalogModel{ID: "zai-org/GLM-5.4"}
+	enrichCapabilities(&glm)
+	if !supportsImage(glm) || len(glm.ReasoningEfforts) == 0 || glm.MaxOutputTokens != 128000 {
+		t.Fatalf("GLM-5.4: %+v", glm)
+	}
+	mimo := catalogModel{ID: "xiaomi/mimo-v2.6-flash"}
+	enrichCapabilities(&mimo)
+	if strings.Join(mimo.ReasoningEfforts, ",") != "off,high" {
+		t.Fatalf("MiMo efforts: %v", mimo.ReasoningEfforts)
+	}
+	crux := catalogModel{ID: "stealth/crux-alpha:free"}
+	enrichCapabilities(&crux)
+	if crux.MinimumPlan != "individual-go" || !supportsImage(crux) {
+		t.Fatalf("Crux: %+v", crux)
+	}
+}
+
+func TestCatalogDisplayNames(t *testing.T) {
+	rows := []catalogModel{
+		{ID: "meta/muse-ember-1.1", Name: "Muse Ember 1.1", Hidden: true},
+		{ID: "meta/muse-ember-1.1:free", Name: "Muse Ember 1.1"},
+		{ID: "stealth/crux-alpha:free", Name: "Crux Alpha"},
+	}
+	got := catalogDisplayNames(rows)
+	if got[rows[0].ID] != "Muse Ember 1.1" || got[rows[1].ID] != "Muse Ember 1.1 (Free)" || got[rows[2].ID] != "Crux Alpha" {
+		t.Fatalf("unexpected display names: %v", got)
 	}
 }
 
