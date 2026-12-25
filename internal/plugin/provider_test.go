@@ -95,7 +95,7 @@ func TestZDRAndCapabilities(t *testing.T) {
 	}
 	row := catalogModel{ID: "gpt-6.2-sol", ContextLength: 1000000}
 	enrichCapabilities(&row)
-	if !supportsImage(row) || len(row.ReasoningEfforts) == 0 || row.MaxOutputTokens != 65536 {
+	if !supportsImage(row) || len(row.ReasoningEfforts) == 0 || row.MaxOutputTokens != 128000 {
 		t.Fatalf("%+v", row)
 	}
 	row = catalogModel{ID: "unknown", ContextLength: 4096}
@@ -106,7 +106,7 @@ func TestZDRAndCapabilities(t *testing.T) {
 }
 
 func TestGoSnapshotEnrichesOnlyLiveRows(t *testing.T) {
-	if len(goModels) != 71 {
+	if len(goModels) != 70 {
 		t.Fatal(len(goModels))
 	}
 	row := catalogModel{ID: "zai-org/GLM-5.3"}
@@ -269,5 +269,23 @@ func TestProviderDenialCodes(t *testing.T) {
 		if tc.code == "model_not_in_plan" && (classify(failure) != tc.code || !strings.Contains(failure.Error(), "Select a model")) {
 			t.Fatal(failure)
 		}
+	}
+}
+
+func TestProviderSessionID(t *testing.T) {
+	req := executorRequest{ExecutorRequest: pluginapi.ExecutorRequest{
+		Headers:  make(http.Header),
+		Metadata: map[string]any{"canonical_session_id": "canonical", "execution_session_id": "execution"},
+	}}
+	req.Headers.Set(providerSessionHeader, "client-session")
+	if got := providerSessionID(req); got != "client-session" {
+		t.Fatal(got)
+	}
+	req.Headers.Set(providerSessionHeader, "invalid\nsession")
+	if got := providerSessionID(req); got != "canonical" {
+		t.Fatal(got)
+	}
+	if got := providerSessionID(executorRequest{}); len(got) != 32 {
+		t.Fatal(got)
 	}
 }

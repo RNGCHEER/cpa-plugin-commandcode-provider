@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.3
+
+- Sync model capabilities with Pi v0.8.13 and DSH v0.21.6 (command-code@1.100.3), including Claude 5.6, Gemini Helium, SubQ Savant 1.5 and HY4.1 Flash. Refresh fallback Go plan metadata from DSH.
+- Send CommandCode-Session-Id on streaming and non-streaming inference. Reuse the host session identity when available and keep the same ID across credential retries.
+
 ## 0.3.2 — 2026-12-11
 
 - Sync Pi v0.8.9 and DSH v0.19.11 catalog capabilities, including GLM-5.4, Ergo 1.0, Step 5 and MiMo V2.6. Update the Go fallback from the December 9 catalog; live rows, plans and endpoint declarations remain authoritative.

@@ -2,6 +2,8 @@ package plugin
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -109,15 +111,37 @@ func (m *Manager) catalogIDFor(clientModelID string) string {
 }
 
 // execute uses only the documented Provider API. Entitlement denials are final.
+const providerSessionHeader = "CommandCode-Session-Id"
+
+func providerSessionID(req executorRequest) string {
+	candidates := []string{req.Headers.Get(providerSessionHeader)}
+	for _, key := range []string{"canonical_session_id", "execution_session_id", "derived_session_id"} {
+		if id, ok := req.Metadata[key].(string); ok {
+			candidates = append(candidates, id)
+		}
+	}
+	for _, id := range candidates {
+		if id = strings.TrimSpace(id); id != "" && len(id) <= 256 && strings.IndexFunc(id, func(r rune) bool { return r <= ' ' || r > '~' }) == -1 {
+			return id
+		}
+	}
+	var id [16]byte
+	rand.Read(id[:])
+	return hex.EncodeToString(id[:])
+}
+
 func (m *Manager) execute(ctx context.Context, cfg config, req executorRequest, body []byte, url string) (pluginapi.ExecutorResponse, error) {
 	attempts := attemptOrder(cfg, req)
+	sessionID := providerSessionID(req)
 	var last error = &upstreamError{status: 401, msg: "commandcode: no api key available"}
 	for _, attempt := range attempts {
 		if ctx.Err() != nil {
 			return pluginapi.ExecutorResponse{}, ctx.Err()
 		}
 		callCtx, cancel := context.WithTimeout(ctx, cfg.RequestTimeout)
-		resp, err := m.bridge.Do(callCtx, pluginapi.HTTPRequest{Method: http.MethodPost, URL: url, Headers: providerHeaders(cfg, attempt.key, false, url), Body: body})
+		headers := providerHeaders(cfg, attempt.key, false, url)
+		headers.Set(providerSessionHeader, sessionID)
+		resp, err := m.bridge.Do(callCtx, pluginapi.HTTPRequest{Method: http.MethodPost, URL: url, Headers: headers, Body: body})
 		cancel()
 		if err != nil {
 			last = err
@@ -141,12 +165,15 @@ func (m *Manager) execute(ctx context.Context, cfg config, req executorRequest, 
 
 func (m *Manager) executeStream(ctx context.Context, cfg config, req executorRequest, body []byte, url string) (int, http.Header, string, bool, error) {
 	var last error = &upstreamError{status: 401, msg: "commandcode: no api key available"}
+	sessionID := providerSessionID(req)
 	for _, attempt := range attemptOrder(cfg, req) {
 		if ctx.Err() != nil {
 			return 0, nil, "", false, ctx.Err()
 		}
 		callCtx, cancel := context.WithTimeout(ctx, cfg.RequestTimeout)
-		resp, err := m.bridge.DoStream(callCtx, pluginapi.HTTPRequest{Method: http.MethodPost, URL: url, Headers: providerHeaders(cfg, attempt.key, true, url), Body: body})
+		headers := providerHeaders(cfg, attempt.key, true, url)
+		headers.Set(providerSessionHeader, sessionID)
+		resp, err := m.bridge.DoStream(callCtx, pluginapi.HTTPRequest{Method: http.MethodPost, URL: url, Headers: headers, Body: body})
 		cancel()
 		if err != nil {
 			last = err

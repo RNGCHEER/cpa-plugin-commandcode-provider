@@ -2,10 +2,10 @@
 
 [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) 的原生动态插件，提供 **CommandCode** 模型通道，并自带一个「**密钥与套餐**」管理页面。
 
-- 同步 [Pi v0.8.9](https://github.com/patlux/pi-commandcode-provider/releases/tag/v0.8.9) 与 [DSH v0.19.11](https://github.com/Mars-Sea/dsh-commandcode-provider/releases/tag/v0.19.11) 的模型能力；同名免费版加上 (Free)，不改变模型 ID。
+- 同步 [Pi v0.8.13](https://github.com/patlux/pi-commandcode-provider/releases/tag/v0.8.13) 与 [DSH v0.21.6](https://github.com/Mars-Sea/dsh-commandcode-provider/releases/tag/v0.21.6) 的模型能力；同名免费版加上 (Free)，不改变模型 ID。
 - **v0.3.0 迁移**：推理仅走 Provider API；403 upgrade_required 直接返回，不再回退 /alpha/generate。已有密钥、认证文件和套餐筛选配置继续使用。
 - Claude 模型走 Messages，目录支持 Responses 的其他模型优先走 Responses，其余走 Chat Completions。使用 CPA SDK 翻译请求与响应，保留图片和工具调用。
-- Go 筛选参考 DSH 的 2026-12-09 目录快照，仅补全实时目录中缺失的套餐信息，不增加已退役模型。套餐内可用模型不代表账号拥有 Provider API 权限。
+- Go 筛选参考 DSH 的 2026-12-24 目录快照，仅补全实时目录中缺失的套餐信息，不增加已退役模型。套餐内可用模型不代表账号拥有 Provider API 权限。
 - 支持 enable-zdr 与 CMD_ZDR=1 / COMMANDCODE_ZDR=1，默认关闭；环境变量开启优先。
 - GLM-5.3 / Mistral Large 4 Responses 请求修复；GLM-5.3 明文推理修复只对该模型生效。
 
@@ -163,7 +163,7 @@ v0.3.0 使用 CPA SDK 翻译请求、非流式响应和流式事件，支持 Cla
 
 ```bash
 CGO_ENABLED=1 go build -buildmode=c-shared -trimpath \
-  -ldflags "-s -w -X github.com/RNGCHEER/cpa-plugin-commandcode-provider/internal/plugin.PluginVersion=0.3.2" \
+  -ldflags "-s -w -X github.com/RNGCHEER/cpa-plugin-commandcode-provider/internal/plugin.PluginVersion=0.3.3" \
   -o commandcode-provider.so .
 ```
 

@@ -15,14 +15,14 @@ import (
 	"github.com/tidwall/sjson"
 )
 
-// Capability snapshot from Pat Woz (Pi v0.8.9, command-code@1.94.0) and
-// Mars-Sea (DSH v0.19.11, command-code@1.96.1). Overlapping output limits
+// Capability snapshot from Pat Woz (Pi v0.8.13, command-code@1.100.3) and
+// Mars-Sea (DSH v0.21.6, command-code@1.100.3). Overlapping output limits
 // use the Pi Provider API values. IDs and routes still come from the live API.
 //
 //go:embed capabilities.json
 var capabilitiesJSON []byte
 
-// Go model IDs from the DSH v0.19.11 catalog snapshot (2026-12-09).
+// Go model IDs from the DSH v0.21.6 catalog snapshot (2026-12-24).
 // Only enrich live catalog rows;
 // never advertise a model that the API no longer lists.
 //
